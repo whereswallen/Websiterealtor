@@ -1,18 +1,21 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Globe,
   DollarSign,
-  TrendingUp,
   Search,
   Bell,
   Settings,
   BookmarkCheck,
   X,
+  MapPin,
+  Target,
+  Mail,
+  ListChecks,
+  CreditCard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -21,10 +24,14 @@ const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Domains", href: "/domains", icon: Globe },
   { name: "Finances", href: "/finances", icon: DollarSign },
-  { name: "Valuations", href: "/valuations", icon: TrendingUp },
+  { name: "CA Valuation", href: "/valuation-ca", icon: MapPin },
+  { name: "Keyword Scoring", href: "/keyword-analysis", icon: Target },
+  { name: "Buyer Outreach", href: "/outreach", icon: Mail },
+  { name: "TBR Intelligence", href: "/tbr", icon: ListChecks },
   { name: "Discover", href: "/discover", icon: Search },
   { name: "Watchlist", href: "/discover/watchlist", icon: BookmarkCheck },
   { name: "Alerts", href: "/alerts", icon: Bell },
+  { name: "Pricing", href: "/pricing", icon: CreditCard },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 

@@ -36,6 +36,33 @@ enum ScrapingSource {
   GODADDY_AUCTION
   NAMEJET
   DYNADOT
+  CIRA_TBR
+  CA_AUCTION
+}
+
+enum SubscriptionTier {
+  FREE
+  STARTER
+  PRO
+  ENTERPRISE
+}
+
+enum OutreachStatus {
+  DRAFT
+  SENT
+  OPENED
+  REPLIED
+  CONVERTED
+  BOUNCED
+}
+
+enum BuyerType {
+  LOCAL_BUSINESS
+  NATIONAL_BRAND
+  STARTUP
+  INVESTOR
+  DEVELOPER
+  OTHER
 }
 
 model User {
@@ -48,12 +75,14 @@ model User {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  accounts     Account[]
-  sessions     Session[]
-  domains      Domain[]
-  transactions Transaction[]
-  watchlists   Watchlist[]
-  alerts       Alert[]
+  accounts       Account[]
+  sessions       Session[]
+  domains        Domain[]
+  transactions   Transaction[]
+  watchlists     Watchlist[]
+  alerts         Alert[]
+  outreachCampaigns OutreachCampaign[]
+  subscription   Subscription?
 }
 
 model Account {
@@ -207,8 +236,186 @@ model ComparableSale {
   salePrice  Decimal  @db.Decimal(10, 2)
   saleDate   DateTime
   source     String
+  tld        String?
+  region     String?
   scrapedAt  DateTime @default(now())
 
   @@index([domainName])
   @@index([saleDate])
+  @@index([tld])
+  @@index([region])
+}
+
+// ─── FEATURE 1: AI CANADIAN VALUATION ───────────────────────
+model RegionalSaleData {
+  id           String   @id @default(cuid())
+  domainName   String
+  tld          String
+  salePrice    Decimal  @db.Decimal(10, 2)
+  saleDate     DateTime
+  region       String   // "CA", "US", "UK", etc.
+  source       String   // "CIRA", "NamePros", "Sedo", etc.
+  category     String?  // "geo-city", "generic", "brand", "keyword"
+  domainLength Int
+  keywords     String[]
+  hasHyphens   Boolean  @default(false)
+  hasNumbers   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  @@index([tld, region])
+  @@index([region, saleDate])
+  @@index([category])
+}
+
+// ─── FEATURE 2: KEYWORD OPPORTUNITY SCORING ─────────────────
+model KeywordAnalysis {
+  id               String    @id @default(cuid())
+  domainName       String
+  keyword          String
+  commercialIntent Decimal   @db.Decimal(5, 2) // 0-100 score
+  searchVolume     Int?
+  localSearchVolume Int?
+  cpcEstimate      Decimal?  @db.Decimal(8, 2)
+  competition      Decimal?  @db.Decimal(5, 2) // 0-100
+  topBuyerType     BuyerType
+  buyerTypes       Json      // { "LOCAL_BUSINESS": 85, "STARTUP": 60, ... }
+  geoRelevance     Json?     // { "toronto": 90, "vancouver": 70 }
+  industryTags     String[]
+  analyzedAt       DateTime  @default(now())
+
+  @@unique([domainName])
+  @@index([commercialIntent])
+  @@index([topBuyerType])
+}
+
+// ─── FEATURE 3: OUTBOUND BUYER MATCHING ─────────────────────
+model ProspectBusiness {
+  id             String   @id @default(cuid())
+  businessName   String
+  currentDomain  String?  // what they're currently using (e.g., mybusiness.wixsite.com)
+  industry       String?
+  city           String?
+  province       String?
+  country        String   @default("CA")
+  website        String?
+  contactName    String?
+  contactEmail   String?
+  contactPhone   String?
+  linkedinUrl    String?
+  employeeCount  String?  // "1-10", "11-50", "51-200", etc.
+  matchScore     Decimal? @db.Decimal(5, 2) // how well they match a domain
+  source         String?  // "google_maps", "linkedin", "yelp", etc.
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  outreachMessages OutreachMessage[]
+
+  @@index([industry, city])
+  @@index([country, province])
+  @@index([matchScore])
+}
+
+model OutreachCampaign {
+  id          String   @id @default(cuid())
+  userId      String
+  domainName  String
+  name        String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages OutreachMessage[]
+
+  @@index([userId])
+}
+
+model OutreachMessage {
+  id           String         @id @default(cuid())
+  campaignId   String
+  prospectId   String
+  subject      String
+  body         String         @db.Text
+  status       OutreachStatus @default(DRAFT)
+  sentAt       DateTime?
+  openedAt     DateTime?
+  repliedAt    DateTime?
+  generatedBy  String         @default("ai") // "ai" or "manual"
+  createdAt    DateTime       @default(now())
+
+  campaign OutreachCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  prospect ProspectBusiness @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+  @@index([prospectId])
+  @@index([status])
+}
+
+// ─── FEATURE 4: TBR/DROP LIST INTELLIGENCE ──────────────────
+model TbrListEntry {
+  id           String   @id @default(cuid())
+  domainName   String
+  tld          String
+  listDate     DateTime // the TBR/drop date
+  source       String   // "CIRA_TBR", "POOL", "SNAPNAMES"
+  aiScore      Decimal? @db.Decimal(5, 2) // 0-100 AI quality score
+  scoreFactors Json?    // { length: 85, keyword: 70, tld: 90, ... }
+  estimatedValue Decimal? @db.Decimal(10, 2)
+  keywordMatch String[] // keywords found in the domain
+  isGeo        Boolean  @default(false) // city/province name
+  geoLocation  String?  // "Toronto", "BC", etc.
+  status       String   @default("PENDING") // PENDING, REGISTERED, DROPPED
+  createdAt    DateTime @default(now())
+
+  @@unique([domainName, listDate])
+  @@index([listDate])
+  @@index([aiScore])
+  @@index([tld])
+  @@index([isGeo])
+}
+
+model TbrWatchCriteria {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  keywords    String[]
+  tlds        String[]
+  maxLength   Int?
+  minAiScore  Decimal? @db.Decimal(5, 2)
+  geoOnly     Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@index([userId, isActive])
+}
+
+// ─── FEATURE 5: SAAS SUBSCRIPTIONS ──────────────────────────
+model Subscription {
+  id                 String           @id @default(cuid())
+  userId             String           @unique
+  tier               SubscriptionTier @default(FREE)
+  stripeCustomerId   String?
+  stripeSubscriptionId String?
+  stripePriceId      String?
+  currentPeriodStart DateTime?
+  currentPeriodEnd   DateTime?
+  cancelAtPeriodEnd  Boolean          @default(false)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([stripeCustomerId])
+  @@index([tier])
+}
+
+model UsageRecord {
+  id        String   @id @default(cuid())
+  userId    String
+  feature   String   // "valuation", "outreach", "tbr_scan", "keyword_analysis"
+  count     Int      @default(1)
+  date      DateTime @default(now())
+
+  @@index([userId, feature, date])
 }

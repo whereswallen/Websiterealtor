@@ -8,7 +8,21 @@ import type {
   ComparableSale,
 } from "@prisma/client";
 
-export type { Domain, Transaction, ValuationHistory, DiscoveredDomain, Watchlist, Alert, ComparableSale };
+export type {
+  Domain, Transaction, ValuationHistory, DiscoveredDomain, Watchlist, Alert, ComparableSale,
+};
+
+export type {
+  RegionalSaleData,
+  KeywordAnalysis,
+  ProspectBusiness,
+  OutreachCampaign,
+  OutreachMessage,
+  TbrListEntry,
+  TbrWatchCriteria,
+  Subscription,
+  UsageRecord,
+} from "@prisma/client";
 
 export type DomainWithRelations = Domain & {
   transactions?: Transaction[];
