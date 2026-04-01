@@ -19,6 +19,8 @@ import {
   Tag,
   Handshake,
   Receipt,
+  BarChart3,
+  FileSpreadsheet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
@@ -27,6 +29,8 @@ const mainNav = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Domains", href: "/domains", icon: Globe },
   { name: "Finances", href: "/finances", icon: DollarSign },
+  { name: "Analytics", href: "/analytics", icon: BarChart3 },
+  { name: "Import/Export", href: "/import", icon: FileSpreadsheet },
 ];
 
 const aiTools = [
