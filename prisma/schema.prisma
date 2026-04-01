@@ -65,6 +65,50 @@ enum BuyerType {
   OTHER
 }
 
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  WITHDRAWN
+}
+
+enum PurchaseType {
+  REGISTRATION
+  MARKETPLACE
+  AUCTION
+}
+
+enum PurchaseStatus {
+  PENDING
+  PAYMENT_HELD
+  DOMAIN_TRANSFERRING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum AuctionPlatform {
+  GODADDY
+  NAMEJET
+  CIRA_TBR
+  DROPCATCH
+}
+
+enum BidStatus {
+  ACTIVE
+  OUTBID
+  WON
+  LOST
+  CANCELLED
+}
+
+enum RegistrarProvider {
+  GODADDY
+  NAMECHEAP
+  CIRA
+}
+
 model User {
   id             String    @id @default(cuid())
   name           String?
@@ -75,6 +119,8 @@ model User {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
+  stripeConnectAccountId String?
+
   accounts       Account[]
   sessions       Session[]
   domains        Domain[]
@@ -83,6 +129,11 @@ model User {
   alerts         Alert[]
   outreachCampaigns OutreachCampaign[]
   subscription   Subscription?
+  listings       DomainListing[]
+  offersMade     Offer[]
+  purchaseOrders PurchaseOrder[]
+  auctionBids    AuctionBid[]
+  registrarAccounts RegistrarAccount[]
 }
 
 model Account {
@@ -143,6 +194,7 @@ model Domain {
   user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions      Transaction[]
   valuationHistory  ValuationHistory[]
+  listings          DomainListing[]
 
   @@unique([userId, name])
   @@index([userId])
@@ -413,9 +465,125 @@ model Subscription {
 model UsageRecord {
   id        String   @id @default(cuid())
   userId    String
-  feature   String   // "valuation", "outreach", "tbr_scan", "keyword_analysis"
+  feature   String   // "valuation", "outreach", "tbr_scan", "keyword_analysis", "domain_purchase", "auction_bid"
   count     Int      @default(1)
   date      DateTime @default(now())
 
   @@index([userId, feature, date])
+}
+
+// ─── FEATURE 6: DOMAIN PURCHASING PIPELINE ──────────────────
+
+model DomainListing {
+  id            String   @id @default(cuid())
+  userId        String
+  domainId      String
+  name          String
+  tld           String
+  askingPrice   Decimal  @db.Decimal(10, 2)
+  minOfferPrice Decimal? @db.Decimal(10, 2)
+  description   String?  @db.Text
+  category      String?
+  isActive      Boolean  @default(true)
+  isFeatured    Boolean  @default(false)
+  viewCount     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  domain        Domain         @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  offers        Offer[]
+  purchaseOrder PurchaseOrder?
+
+  @@index([userId])
+  @@index([isActive, createdAt])
+  @@index([tld])
+  @@index([askingPrice])
+  @@index([category])
+}
+
+model Offer {
+  id          String      @id @default(cuid())
+  listingId   String
+  buyerId     String
+  amount      Decimal     @db.Decimal(10, 2)
+  message     String?     @db.Text
+  status      OfferStatus @default(PENDING)
+  expiresAt   DateTime?
+  respondedAt DateTime?
+  createdAt   DateTime    @default(now())
+
+  listing DomainListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  buyer   User          @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
+  @@index([buyerId])
+  @@index([status])
+}
+
+model PurchaseOrder {
+  id                   String         @id @default(cuid())
+  buyerId              String
+  type                 PurchaseType
+  domainName           String
+  tld                  String
+  amount               Decimal        @db.Decimal(10, 2)
+  platformFee          Decimal        @db.Decimal(10, 2) @default(0)
+  affiliateCommission  Decimal        @db.Decimal(10, 2) @default(0)
+  status               PurchaseStatus @default(PENDING)
+  registrar            String?
+  registrarOrderId     String?
+  auctionPlatform      String?
+  auctionBidId         String?
+  listingId            String?        @unique
+  stripePaymentIntentId String?
+  stripeTransferId     String?
+  completedAt          DateTime?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  buyer   User           @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  listing DomainListing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
+
+  @@index([buyerId])
+  @@index([status])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model AuctionBid {
+  id                String          @id @default(cuid())
+  userId            String
+  domainName        String
+  tld               String
+  platform          AuctionPlatform
+  maxBid            Decimal         @db.Decimal(10, 2)
+  currentBid        Decimal?        @db.Decimal(10, 2)
+  status            BidStatus       @default(ACTIVE)
+  auctionEndDate    DateTime?
+  externalAuctionId String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([platform])
+  @@index([auctionEndDate])
+}
+
+model RegistrarAccount {
+  id        String            @id @default(cuid())
+  userId    String
+  registrar RegistrarProvider
+  apiKey    String
+  apiSecret String?
+  isActive  Boolean           @default(true)
+  createdAt DateTime          @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, registrar])
+  @@index([userId])
 }

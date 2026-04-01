@@ -8,44 +8,60 @@ export const SUBSCRIPTION_TIERS = {
   FREE: {
     name: "Free",
     price: 0,
+    platformFee: 10,
     limits: {
-      valuation: 5,        // per day
+      valuation: 5,
       keyword_analysis: 3,
-      outreach: 0,          // no outreach on free
+      outreach: 0,
       tbr_scan: 1,
+      domain_purchase: 1,
+      auction_bid: 0,
+      marketplace_listing: 0,
     },
-    features: ["basic_valuation", "portfolio_tracking", "basic_discovery"],
+    features: ["basic_valuation", "portfolio_tracking", "basic_discovery", "domain_registration"],
   },
   STARTER: {
     name: "Starter",
     price: 29,
+    platformFee: 8,
     limits: {
       valuation: 50,
       keyword_analysis: 25,
       outreach: 10,
       tbr_scan: 5,
+      domain_purchase: 10,
+      auction_bid: 5,
+      marketplace_listing: 3,
     },
-    features: ["canadian_valuation", "keyword_scoring", "basic_outreach", "tbr_alerts", "portfolio_tracking", "discovery"],
+    features: ["canadian_valuation", "keyword_scoring", "basic_outreach", "tbr_alerts", "portfolio_tracking", "discovery", "domain_registration", "marketplace_browse", "marketplace_sell", "auction_bidding"],
   },
   PRO: {
     name: "Pro",
     price: 79,
+    platformFee: 5,
     limits: {
       valuation: 500,
       keyword_analysis: 200,
       outreach: 100,
-      tbr_scan: -1,        // unlimited
+      tbr_scan: -1,
+      domain_purchase: 50,
+      auction_bid: 25,
+      marketplace_listing: 20,
     },
-    features: ["canadian_valuation", "keyword_scoring", "full_outreach", "tbr_intelligence", "ai_emails", "portfolio_tracking", "discovery", "priority_support"],
+    features: ["canadian_valuation", "keyword_scoring", "full_outreach", "tbr_intelligence", "ai_emails", "portfolio_tracking", "discovery", "priority_support", "domain_registration", "marketplace_browse", "marketplace_sell", "auction_bidding", "bulk_purchase"],
   },
   ENTERPRISE: {
     name: "Enterprise",
     price: 199,
+    platformFee: 3,
     limits: {
       valuation: -1,
       keyword_analysis: -1,
       outreach: -1,
       tbr_scan: -1,
+      domain_purchase: -1,
+      auction_bid: -1,
+      marketplace_listing: -1,
     },
     features: ["all"],
   },
@@ -69,4 +85,8 @@ export function getUsageLimit(tier: TierName, feature: string): number {
 
 export function isUnlimited(tier: TierName, feature: string): boolean {
   return getUsageLimit(tier, feature) === -1;
+}
+
+export function getPlatformFee(tier: TierName): number {
+  return SUBSCRIPTION_TIERS[tier].platformFee;
 }

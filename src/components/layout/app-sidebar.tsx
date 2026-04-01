@@ -6,7 +6,6 @@ import {
   LayoutDashboard,
   Globe,
   DollarSign,
-  TrendingUp,
   Search,
   Bell,
   Settings,
@@ -16,6 +15,10 @@ import {
   Mail,
   ListChecks,
   CreditCard,
+  ShoppingCart,
+  Tag,
+  Handshake,
+  Receipt,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
@@ -31,6 +34,13 @@ const aiTools = [
   { name: "Keyword Scoring", href: "/keyword-analysis", icon: Target },
   { name: "Buyer Outreach", href: "/outreach", icon: Mail },
   { name: "TBR Intelligence", href: "/tbr", icon: ListChecks },
+];
+
+const marketplaceNav = [
+  { name: "Browse Listings", href: "/marketplace", icon: ShoppingCart },
+  { name: "Sell a Domain", href: "/marketplace/sell", icon: Tag },
+  { name: "My Offers", href: "/marketplace/my-offers", icon: Handshake },
+  { name: "Purchase History", href: "/purchase/history", icon: Receipt },
 ];
 
 const discoveryNav = [
@@ -94,6 +104,8 @@ export function AppSidebar() {
           <NavSection items={mainNav} />
           <Separator />
           <NavSection items={aiTools} label="AI Tools" />
+          <Separator />
+          <NavSection items={marketplaceNav} label="Marketplace" />
           <Separator />
           <NavSection items={discoveryNav} label="Discovery" />
           <div className="mt-auto">
